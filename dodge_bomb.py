@@ -1,4 +1,5 @@
 import os
+import math
 import random
 import sys
 import time
@@ -85,7 +86,24 @@ def get_kk_imgs() -> dict[tuple[int, int], pg.Surface]:
         (0, +5): pg.transform.rotozoom(kk_img_r, -90, 1.0),   # 下
         (-5, +5): pg.transform.rotozoom(kk_img, 45, 1.0),     # 左下
     }
-    return kk_dict   
+    return kk_dict
+
+
+def calc_orientation(org: pg.Rect, dst: pg.Rect,
+                     current_xy: tuple[float, float]) -> tuple[float, float]:
+    """
+    orgからdstへ向かう方向ベクトルを返す
+    引数1 org：爆弾Rect
+    引数2 dst：こうかとんRect
+    引数3 current_xy：現在の速度ベクトル
+    戻り値：ノルムが√50の方向ベクトル（距離が300未満なら current_xy をそのまま返す）
+    """
+    diff_x = dst.centerx - org.centerx
+    diff_y = dst.centery - org.centery
+    norm = math.sqrt(diff_x**2 + diff_y**2)
+    if norm < 300:  # 近いときは慣性で直進
+        return current_xy
+    return diff_x/norm*math.sqrt(50), diff_y/norm*math.sqrt(50)   
 
 
 def main():
@@ -136,6 +154,8 @@ def main():
         if check_bound(kk_rct) != (True, True):  # 画面外なら
             kk_rct.move_ip(-sum_mv[0], -sum_mv[1])  # 更新前の位置に戻す
         screen.blit(kk_img, kk_rct)
+        
+        vx, vy = calc_orientation(bb_rct, kk_rct, (vx, vy))
         idx = min(tmr//500, 9)
         avx = vx * bb_accs[idx]
         avy = vy * bb_accs[idx]
