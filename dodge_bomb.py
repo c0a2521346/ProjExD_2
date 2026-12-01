@@ -63,7 +63,29 @@ def init_bb_imgs() -> tuple[list[pg.Surface], list[int]]:
         bb_img.set_colorkey((0, 0, 0))
         bb_imgs.append(bb_img)
     bb_accs = [a for a in range(1, 11)]
-    return bb_imgs, bb_accs    
+    return bb_imgs, bb_accs 
+
+
+def get_kk_imgs() -> dict[tuple[int, int], pg.Surface]:
+    """
+    移動量の合計値タプルに対応するこうかとん画像Surfaceの辞書を返す
+    引数：なし
+    戻り値：{移動量タプル: rotozoomしたSurface}
+    """
+    kk_img = pg.transform.rotozoom(pg.image.load("fig/3.png"), 0, 0.9)
+    kk_img_r = pg.transform.flip(kk_img, True, False)  # 右向き
+    kk_dict = {
+        (0, 0): kk_img,
+        (-5, 0): kk_img,                                      # 左
+        (-5, -5): pg.transform.rotozoom(kk_img, -45, 1.0),    # 左上
+        (0, -5): pg.transform.rotozoom(kk_img_r, 90, 1.0),    # 上
+        (+5, -5): pg.transform.rotozoom(kk_img_r, 45, 1.0),   # 右上
+        (+5, 0): kk_img_r,                                    # 右
+        (+5, +5): pg.transform.rotozoom(kk_img_r, -45, 1.0),  # 右下
+        (0, +5): pg.transform.rotozoom(kk_img_r, -90, 1.0),   # 下
+        (-5, +5): pg.transform.rotozoom(kk_img, 45, 1.0),     # 左下
+    }
+    return kk_dict   
 
 
 def main():
@@ -71,6 +93,8 @@ def main():
     screen = pg.display.set_mode((WIDTH, HEIGHT))
     bg_img = pg.image.load("fig/pg_bg.jpg")    
     kk_img = pg.transform.rotozoom(pg.image.load("fig/3.png"), 0, 0.9)
+    kk_imgs = get_kk_imgs()
+    kk_img = kk_imgs[(0, 0)]
     kk_rct = kk_img.get_rect()
     kk_rct.center = 300, 200
     bb_img = pg.Surface((20, 20))  # 爆弾用の空Surface
@@ -107,6 +131,7 @@ def main():
             if key_lst[key]:
                 sum_mv[0] += mv[0]
                 sum_mv[1] += mv[1]
+        kk_img = kk_imgs[tuple(sum_mv)]    # 移動方向に応じた画像    
         kk_rct.move_ip(sum_mv)
         if check_bound(kk_rct) != (True, True):  # 画面外なら
             kk_rct.move_ip(-sum_mv[0], -sum_mv[1])  # 更新前の位置に戻す
