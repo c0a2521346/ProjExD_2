@@ -30,7 +30,7 @@ def check_bound(obj_rct: pg.Rect) -> tuple[bool, bool]:
     return yoko, tate
 
 
-def gameover(screen: pg.Surface) -> None:
+def gameover(screen: pg.Surface, tmr: int) -> None:
     """
     ゲームオーバー画面を5秒間表示する
     引数：画面Surface
@@ -46,6 +46,8 @@ def gameover(screen: pg.Surface) -> None:
     cry_img = pg.image.load("fig/8.png")  # 泣いているこうかとん
     bo_img.blit(cry_img, cry_img.get_rect(center=(txt_rct.left-60, HEIGHT//2)))
     bo_img.blit(cry_img, cry_img.get_rect(center=(txt_rct.right+60, HEIGHT//2)))
+    score = fonto.render(f"Time: {tmr/50:.1f}s", True, (255, 255, 255))  # 追加
+    bo_img.blit(score, score.get_rect(center=(WIDTH//2, HEIGHT//2+80)))  # 追加
     screen.blit(bo_img, [0, 0])
     pg.display.update()
     time.sleep(5)
@@ -106,6 +108,18 @@ def calc_orientation(org: pg.Rect, dst: pg.Rect,
     return diff_x/norm*math.sqrt(50), diff_y/norm*math.sqrt(50)   
 
 
+def draw_time(screen: pg.Surface, tmr: int) -> None:
+    """
+    生存時間を画面左上に表示する
+    引数1 screen：画面Surface
+    引数2 tmr：経過フレーム数（50フレームで1秒）
+    戻り値：なし
+    """
+    fonto = pg.font.Font(None, 50)
+    txt = fonto.render(f"Time: {tmr/50:.1f}s", True, (0, 0, 0))
+    screen.blit(txt, [10, 10])
+
+
 def main():
     pg.display.set_caption("逃げろ！こうかとん")
     screen = pg.display.set_mode((WIDTH, HEIGHT))
@@ -132,7 +146,7 @@ def main():
                 return
         screen.blit(bg_img, [0, 0]) 
         if kk_rct.colliderect(bb_rct):  # こうかとんと爆弾の衝突判定
-            gameover(screen)
+            gameover(screen, tmr)
             return
         
         key_lst = pg.key.get_pressed()
@@ -169,6 +183,7 @@ def main():
         if not tate:  # 縦方向にはみ出た
             vy *= -1
         screen.blit(bb_img, bb_rct)
+        draw_time(screen, tmr)
         pg.display.update()
         tmr += 1
         clock.tick(50)
